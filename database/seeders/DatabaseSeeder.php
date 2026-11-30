@@ -2,11 +2,10 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
@@ -43,11 +42,13 @@ class DatabaseSeeder extends Seeder
         // 4. Tạo sẵn 1 Tài khoản Admin mẫu để test Đăng nhập
         DB::table('accounts')->insertOrIgnore([
             'account_id' => 1,
-            'role_id'    => 2, // Admin
-            'username'   => 'admin',
-            'email'      => 'admin@mail.com',
-            'password'   => Hash::make('123456'),
-            'point'      => 0,
+            'role_id' => 2, // Admin
+            'username' => 'admin',
+            'email' => 'admin@mail.com',
+            'password' => Hash::make('123456'),
+            'point' => 0,
         ]);
+
+        $this->call(CustomerCatalogSeeder::class);
     }
 }
