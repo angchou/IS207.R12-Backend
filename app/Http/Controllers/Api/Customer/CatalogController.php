@@ -3,13 +3,17 @@
 namespace App\Http\Controllers\Api\Customer;
 
 use App\Http\Controllers\Controller;
+use App\Services\Admin\BannerService;
 use App\Services\Customer\CatalogService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class CatalogController extends Controller
 {
-    public function __construct(private readonly CatalogService $catalogService) {}
+    public function __construct(
+        private readonly CatalogService $catalogService,
+        private readonly BannerService $bannerService
+    ) {}
 
     public function catalog(Request $request): JsonResponse
     {
@@ -100,6 +104,17 @@ class CatalogController extends Controller
             $request,
             ['data' => $payload['data']['payment_methods']],
             '"'.md5('payment_methods:'.$payload['etag']).'"'
+        );
+    }
+
+    public function activeBanner(Request $request): JsonResponse
+    {
+        $payload = $this->bannerService->getActiveBannerCached();
+
+        return $this->respondWithEtag(
+            $request,
+            ['data' => $payload['data']],
+            $payload['etag']
         );
     }
 
