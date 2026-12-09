@@ -17,6 +17,7 @@ class Order extends Model
     protected $fillable = [
         'payment_id',
         'account_id',
+        'delivery_id',
         'total',
         'earned_point',
         'used_point',
@@ -35,6 +36,7 @@ class Order extends Model
             'order_id' => 'integer',
             'payment_id' => 'integer',
             'account_id' => 'integer',
+            'delivery_id' => 'integer',
             'total' => 'float',
             'earned_point' => 'integer',
             'used_point' => 'integer',
@@ -51,6 +53,11 @@ class Order extends Model
     public function account(): BelongsTo
     {
         return $this->belongsTo(Account::class, 'account_id', 'account_id');
+    }
+
+    public function shipper(): BelongsTo
+    {
+        return $this->belongsTo(Account::class, 'delivery_id', 'account_id');
     }
 
     public function details(): HasMany

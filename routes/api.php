@@ -1,5 +1,15 @@
 <?php
 
+use App\Http\Controllers\Api\Admin\AddonCategoryController;
+use App\Http\Controllers\Api\Admin\AddOnController;
+use App\Http\Controllers\Api\Admin\BannerController;
+use App\Http\Controllers\Api\Admin\ComboController;
+use App\Http\Controllers\Api\Admin\DashboardController;
+use App\Http\Controllers\Api\Admin\EmployeeController;
+use App\Http\Controllers\Api\Admin\OrderController as AdminOrderController;
+use App\Http\Controllers\Api\Admin\ProductCategoryController;
+use App\Http\Controllers\Api\Admin\ProductController;
+use App\Http\Controllers\Api\Admin\SizeController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\Customer\CartController;
 use App\Http\Controllers\Api\Customer\CatalogController;
@@ -42,6 +52,7 @@ Route::prefix('customer')->name('api.customer.')->group(function (): void {
         ->name('combos.show');
     Route::get('/addons', [CatalogController::class, 'addons'])->name('addons.index');
     Route::get('/payment-methods', [CatalogController::class, 'paymentMethods'])->name('payment-methods');
+    Route::get('/banner', [CatalogController::class, 'activeBanner'])->name('banner.active');
 
     // Authenticated Customer APIs
     Route::middleware(['auth:sanctum', 'customer'])->group(function (): void {
@@ -81,3 +92,121 @@ Route::prefix('customer')->name('api.customer.')->group(function (): void {
             ->name('orders.rate');
     });
 });
+
+// Authenticated Admin APIs
+Route::prefix('admin')
+    ->name('api.admin.')
+    ->middleware(['auth:sanctum', 'admin'])
+    ->group(function (): void {
+        // Dashboard Overview (KPIs, Revenue Chart, Payment Breakdown, Top Items, Live Queue)
+        Route::get('/dashboard', [DashboardController::class, 'overview'])->name('dashboard');
+
+        // Store Orders Management
+        Route::get('/orders', [AdminOrderController::class, 'index'])->name('orders.index');
+        Route::get('/orders/{orderId}', [AdminOrderController::class, 'show'])
+            ->whereNumber('orderId')
+            ->name('orders.show');
+        Route::patch('/orders/{orderId}/status', [AdminOrderController::class, 'updateStatus'])
+            ->whereNumber('orderId')
+            ->name('orders.status');
+        Route::patch('/orders/{orderId}/assign-shipper', [AdminOrderController::class, 'assignShipper'])
+            ->whereNumber('orderId')
+            ->name('orders.assign-shipper');
+
+        // Staff Account Management (Admin & Delivery Staff / Shipper)
+        Route::get('/employees', [EmployeeController::class, 'index'])->name('employees.index');
+        Route::post('/employees', [EmployeeController::class, 'store'])->name('employees.store');
+        Route::get('/employees/{accountId}', [EmployeeController::class, 'show'])
+            ->whereNumber('accountId')
+            ->name('employees.show');
+        Route::put('/employees/{accountId}', [EmployeeController::class, 'update'])
+            ->whereNumber('accountId')
+            ->name('employees.update');
+        Route::delete('/employees/{accountId}', [EmployeeController::class, 'destroy'])
+            ->whereNumber('accountId')
+            ->name('employees.destroy');
+
+        // Homepage Banner Studio Settings
+        Route::get('/banners', [BannerController::class, 'index'])->name('banners.index');
+        Route::post('/banners', [BannerController::class, 'store'])->name('banners.store');
+        Route::post('/banners/upload-image', [BannerController::class, 'uploadImage'])->name('banners.upload-image');
+        Route::get('/banners/{bannerId}', [BannerController::class, 'show'])
+            ->whereNumber('bannerId')
+            ->name('banners.show');
+        Route::put('/banners/{bannerId}', [BannerController::class, 'update'])
+            ->whereNumber('bannerId')
+            ->name('banners.update');
+        Route::post('/banners/{bannerId}/activate', [BannerController::class, 'activate'])
+            ->whereNumber('bannerId')
+            ->name('banners.activate');
+        Route::delete('/banners/{bannerId}', [BannerController::class, 'destroy'])
+            ->whereNumber('bannerId')
+            ->name('banners.destroy');
+
+        // Catalog: Product Categories & Sizes
+        Route::get('/categories', [ProductCategoryController::class, 'index'])->name('categories.index');
+        Route::post('/categories', [ProductCategoryController::class, 'store'])->name('categories.store');
+        Route::put('/categories/{categoryId}', [ProductCategoryController::class, 'update'])
+            ->whereNumber('categoryId')
+            ->name('categories.update');
+        Route::delete('/categories/{categoryId}', [ProductCategoryController::class, 'destroy'])
+            ->whereNumber('categoryId')
+            ->name('categories.destroy');
+
+        Route::get('/sizes', [SizeController::class, 'index'])->name('sizes.index');
+        Route::post('/sizes', [SizeController::class, 'store'])->name('sizes.store');
+
+        // Catalog: Products Management
+        Route::get('/products', [ProductController::class, 'index'])->name('products.index');
+        Route::post('/products', [ProductController::class, 'store'])->name('products.store');
+        Route::get('/products/{productId}', [ProductController::class, 'show'])
+            ->whereNumber('productId')
+            ->name('products.show');
+        Route::put('/products/{productId}', [ProductController::class, 'update'])
+            ->whereNumber('productId')
+            ->name('products.update');
+        Route::patch('/products/{productId}/status', [ProductController::class, 'updateStatus'])
+            ->whereNumber('productId')
+            ->name('products.status');
+        Route::delete('/products/{productId}', [ProductController::class, 'destroy'])
+            ->whereNumber('productId')
+            ->name('products.destroy');
+
+        // Catalog: Add-on Categories & Add-ons Management
+        Route::get('/addon-categories', [AddonCategoryController::class, 'index'])->name('addon-categories.index');
+        Route::post('/addon-categories', [AddonCategoryController::class, 'store'])->name('addon-categories.store');
+        Route::put('/addon-categories/{categoryId}', [AddonCategoryController::class, 'update'])
+            ->whereNumber('categoryId')
+            ->name('addon-categories.update');
+        Route::delete('/addon-categories/{categoryId}', [AddonCategoryController::class, 'destroy'])
+            ->whereNumber('categoryId')
+            ->name('addon-categories.destroy');
+
+        Route::get('/addons', [AddOnController::class, 'index'])->name('addons.index');
+        Route::post('/addons', [AddOnController::class, 'store'])->name('addons.store');
+        Route::get('/addons/{addonId}', [AddOnController::class, 'show'])
+            ->whereNumber('addonId')
+            ->name('addons.show');
+        Route::put('/addons/{addonId}', [AddOnController::class, 'update'])
+            ->whereNumber('addonId')
+            ->name('addons.update');
+        Route::delete('/addons/{addonId}', [AddOnController::class, 'destroy'])
+            ->whereNumber('addonId')
+            ->name('addons.destroy');
+
+        // Catalog: Combos Management
+        Route::get('/combos', [ComboController::class, 'index'])->name('combos.index');
+        Route::post('/combos', [ComboController::class, 'store'])->name('combos.store');
+        Route::get('/combos/{comboId}', [ComboController::class, 'show'])
+            ->whereNumber('comboId')
+            ->name('combos.show');
+        Route::put('/combos/{comboId}', [ComboController::class, 'update'])
+            ->whereNumber('comboId')
+            ->name('combos.update');
+        Route::patch('/combos/{comboId}/status', [ComboController::class, 'updateStatus'])
+            ->whereNumber('comboId')
+            ->name('combos.status');
+        Route::delete('/combos/{comboId}', [ComboController::class, 'destroy'])
+            ->whereNumber('comboId')
+            ->name('combos.destroy');
+    });

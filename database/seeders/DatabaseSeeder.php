@@ -49,6 +49,9 @@ class DatabaseSeeder extends Seeder
             'point' => 0,
         ]);
 
-        $this->call(CustomerCatalogSeeder::class);
+        $this->call([
+            CustomerCatalogSeeder::class,
+            BannerSeeder::class,
+        ]);
     }
 }
