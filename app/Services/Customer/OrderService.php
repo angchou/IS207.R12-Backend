@@ -3,6 +3,9 @@
 namespace App\Services\Customer;
 
 use App\Models\Account;
+use App\Services\Admin\BannerService;
+use App\Services\Mail\CustomerMailService;
+use App\Services\Payment\PaymentGatewayService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -14,7 +17,9 @@ class OrderService
 
     public function __construct(
         private readonly CatalogService $catalogService,
-        private readonly CartService $cartService
+        private readonly CartService $cartService,
+        private readonly CustomerMailService $mailService,
+        private readonly PaymentGatewayService $paymentGatewayService,
     ) {}
 
     /**
@@ -31,6 +36,9 @@ class OrderService
                 'orders.order_id',
                 'orders.account_id',
                 'orders.payment_id',
+                'orders.payment_status',
+                'orders.payment_reference',
+                'orders.paid_at',
                 'payment_methods.payment_name',
                 'orders.total',
                 'orders.earned_point',
@@ -115,6 +123,9 @@ class OrderService
                 'orders.order_id',
                 'orders.account_id',
                 'orders.payment_id',
+                'orders.payment_status',
+                'orders.payment_reference',
+                'orders.paid_at',
                 'payment_methods.payment_name',
                 'orders.total',
                 'orders.earned_point',
@@ -210,8 +221,17 @@ class OrderService
                 $customerNote = null;
             }
 
+            $paymentMethod = DB::table('payment_methods')
+                ->where('payment_id', (int) $payload['payment_id'])
+                ->first();
+            $paymentName = (string) ($paymentMethod->payment_name ?? 'COD');
+            $isOnlinePayment = $this->paymentGatewayService->isOnlineProvider($paymentName);
+
             $orderId = DB::table('orders')->insertGetId([
                 'payment_id' => (int) $payload['payment_id'],
+                'payment_status' => $isOnlinePayment ? 'PENDING' : 'UNPAID',
+                'payment_reference' => null,
+                'paid_at' => null,
                 'account_id' => (int) $account->account_id,
                 'total' => $finalTotal,
                 'earned_point' => $earnedPoint,
@@ -224,6 +244,14 @@ class OrderService
                 'rating' => 0,
                 'created_at' => $now,
             ]);
+
+            if ($isOnlinePayment) {
+                DB::table('orders')
+                    ->where('order_id', $orderId)
+                    ->update([
+                        'payment_reference' => $this->paymentGatewayService->buildPaymentReference($orderId),
+                    ]);
+            }
 
             $addonOrderRows = [];
             foreach ($cartData['items'] as $item) {
@@ -267,12 +295,29 @@ class OrderService
             return [
                 'order_id' => $orderId,
                 'user_point' => $newPointBalance,
+                'payment_name' => $paymentName,
+                'is_online_payment' => $isOnlinePayment,
             ];
         });
 
+        $order = $this->getOrder((int) $account->account_id, (int) $result['order_id']);
+        $paymentSession = null;
+
+        if ($result['is_online_payment']) {
+            $paymentSession = $this->paymentGatewayService->initiatePayment($order, $result['payment_name']);
+        } else {
+            $this->mailService->sendOrderConfirmed(
+                $account->email,
+                $account->username,
+                $order,
+                false
+            );
+        }
+
         return [
-            'order' => $this->getOrder((int) $account->account_id, (int) $result['order_id']),
+            'order' => $order,
             'user_point' => (int) $result['user_point'],
+            'payment_session' => $paymentSession,
         ];
     }
 
@@ -289,7 +334,7 @@ class OrderService
             abort(500, 'Canceled status configuration is missing.');
         }
 
-        $newPointBalance = DB::transaction(function () use ($account, $orderId, $reason, $canceledStatusId): int {
+        $cancelOutcome = DB::transaction(function () use ($account, $orderId, $reason, $canceledStatusId): array {
             $order = DB::table('orders')
                 ->where('order_id', $orderId)
                 ->where('account_id', $account->account_id)
@@ -317,9 +362,15 @@ class OrderService
                 $cleanReason = null;
             }
 
+            $wasPaidOnline = strtoupper((string) ($order->payment_status ?? '')) === 'PAID';
+            $orderUpdates = ['cancel_reason' => $cleanReason];
+            if ($wasPaidOnline) {
+                $orderUpdates['payment_status'] = 'REFUNDED';
+            }
+
             DB::table('orders')
                 ->where('order_id', $orderId)
-                ->update(['cancel_reason' => $cleanReason]);
+                ->update($orderUpdates);
 
             DB::table('order_statuses')->insert([
                 'status_id' => $canceledStatusId,
@@ -337,12 +388,24 @@ class OrderService
                 ->where('account_id', $account->account_id)
                 ->update(['point' => $restoredPoints]);
 
-            return $restoredPoints;
+            return [
+                'user_point' => $restoredPoints,
+                'was_paid_online' => $wasPaidOnline,
+            ];
         });
 
+        $cancelledOrder = $this->getOrder((int) $account->account_id, $orderId);
+
+        $this->mailService->sendOrderCancelled(
+            $account->email,
+            $account->username,
+            $cancelledOrder,
+            $cancelOutcome['was_paid_online']
+        );
+
         return [
-            'order' => $this->getOrder((int) $account->account_id, $orderId),
-            'user_point' => $newPointBalance,
+            'order' => $cancelledOrder,
+            'user_point' => $cancelOutcome['user_point'],
         ];
     }
 
@@ -395,26 +458,102 @@ class OrderService
             $productIds = $detailRows->pluck('product_id')->filter()->unique()->map(static fn ($id): int => (int) $id)->values()->all();
             $comboIds = $detailRows->pluck('combo_id')->filter()->unique()->map(static fn ($id): int => (int) $id)->values()->all();
 
+            if ($productIds === [] && $comboIds === []) {
+                throw ValidationException::withMessages([
+                    'order' => ['Order does not contain any rateable products or combos.'],
+                ]);
+            }
+
+            $statusMap = $this->catalogService->getStatusMap();
+            $completedStatusId = $statusMap['COMPLETED'] ?? null;
+
+            // Recalculate aggregates strictly from real COMPLETED & rated orders in `orders`
             if ($productIds !== []) {
-                DB::table('products')
-                    ->whereIn('product_id', $productIds)
-                    ->update([
-                        'review_count' => DB::raw('review_count + 1'),
-                        'total_rating' => DB::raw('total_rating + '.(int) $rating),
-                    ]);
+                $productAggs = DB::table('order_details as od')
+                    ->join('product_sizes as ps', 'ps.product_size_id', '=', 'od.product_size_id')
+                    ->join('orders as o', 'o.order_id', '=', 'od.order_id')
+                    ->whereIn('ps.product_id', $productIds)
+                    ->whereBetween('o.rating', [1, 5])
+                    ->when($completedStatusId !== null, static function ($query) use ($completedStatusId): void {
+                        $query->whereExists(static function ($sub) use ($completedStatusId): void {
+                            $sub->select(DB::raw(1))
+                                ->from('order_statuses as os_latest')
+                                ->whereColumn('os_latest.order_id', 'o.order_id')
+                                ->where('os_latest.status_id', $completedStatusId)
+                                ->whereRaw('os_latest.order_status_id = (SELECT MAX(os2.order_status_id) FROM order_statuses os2 WHERE os2.order_id = o.order_id)');
+                        });
+                    })
+                    ->select('ps.product_id', 'o.order_id', 'o.rating')
+                    ->distinct()
+                    ->get()
+                    ->groupBy('product_id');
+
+                foreach ($productIds as $pid) {
+                    $rows = $productAggs->get($pid, collect());
+                    $reviewCount = $rows->count();
+                    $totalRating = (int) $rows->sum('rating');
+
+                    DB::table('products')
+                        ->where('product_id', $pid)
+                        ->update([
+                            'review_count' => $reviewCount,
+                            'total_rating' => $totalRating,
+                        ]);
+
+                    DB::table('banners')
+                        ->where('source_type', 'PRODUCT')
+                        ->where('product_id', $pid)
+                        ->update([
+                            'review_count' => $reviewCount,
+                            'total_rating' => $totalRating,
+                        ]);
+                }
             }
 
             if ($comboIds !== []) {
-                DB::table('combos')
-                    ->whereIn('combo_id', $comboIds)
-                    ->update([
-                        'review_count' => DB::raw('review_count + 1'),
-                        'total_rating' => DB::raw('total_rating + '.(int) $rating),
-                    ]);
+                $comboAggs = DB::table('order_details as od')
+                    ->join('orders as o', 'o.order_id', '=', 'od.order_id')
+                    ->whereIn('od.combo_id', $comboIds)
+                    ->whereBetween('o.rating', [1, 5])
+                    ->when($completedStatusId !== null, static function ($query) use ($completedStatusId): void {
+                        $query->whereExists(static function ($sub) use ($completedStatusId): void {
+                            $sub->select(DB::raw(1))
+                                ->from('order_statuses as os_latest')
+                                ->whereColumn('os_latest.order_id', 'o.order_id')
+                                ->where('os_latest.status_id', $completedStatusId)
+                                ->whereRaw('os_latest.order_status_id = (SELECT MAX(os2.order_status_id) FROM order_statuses os2 WHERE os2.order_id = o.order_id)');
+                        });
+                    })
+                    ->select('od.combo_id', 'o.order_id', 'o.rating')
+                    ->distinct()
+                    ->get()
+                    ->groupBy('combo_id');
+
+                foreach ($comboIds as $cid) {
+                    $rows = $comboAggs->get($cid, collect());
+                    $reviewCount = $rows->count();
+                    $totalRating = (int) $rows->sum('rating');
+
+                    DB::table('combos')
+                        ->where('combo_id', $cid)
+                        ->update([
+                            'review_count' => $reviewCount,
+                            'total_rating' => $totalRating,
+                        ]);
+
+                    DB::table('banners')
+                        ->where('source_type', 'COMBO')
+                        ->where('combo_id', $cid)
+                        ->update([
+                            'review_count' => $reviewCount,
+                            'total_rating' => $totalRating,
+                        ]);
+                }
             }
         });
 
         $this->catalogService->invalidate();
+        app(BannerService::class)->invalidateCache();
 
         return $this->getOrder((int) $account->account_id, $orderId);
     }
@@ -539,11 +678,17 @@ class OrderService
             $currentStatus = $latest !== null ? (string) $latest['status_name'] : 'PENDING';
             $rating = (int) $row->rating;
 
+            $paymentStatus = strtoupper((string) ($row->payment_status ?? 'UNPAID'));
+            $isOnlineProvider = $this->paymentGatewayService->isOnlineProvider((string) $row->payment_name);
+
             $result[] = [
                 'order_id' => $oid,
                 'account_id' => (int) $row->account_id,
                 'payment_id' => (int) $row->payment_id,
                 'payment_name' => (string) $row->payment_name,
+                'payment_status' => $paymentStatus,
+                'payment_reference' => $row->payment_reference !== null ? (string) $row->payment_reference : null,
+                'paid_at' => $row->paid_at !== null ? (string) $row->paid_at : null,
                 'total' => round((float) $row->total, 2),
                 'earned_point' => (int) $row->earned_point,
                 'used_point' => (int) $row->used_point,
@@ -557,6 +702,9 @@ class OrderService
                 'updated_at' => $latest !== null ? (string) $latest['created_at'] : (string) $row->created_at,
                 'current_status' => $currentStatus,
                 'can_cancel' => strtoupper($currentStatus) === 'PENDING',
+                'can_pay_online' => $isOnlineProvider
+                    && strtoupper($currentStatus) === 'PENDING'
+                    && in_array($paymentStatus, ['PENDING', 'FAILED'], true),
                 'can_rate' => strtoupper($currentStatus) === 'COMPLETED' && $rating === 0,
                 'status_history' => $history,
                 'details' => $detailsByOrder[$oid] ?? [],

@@ -132,7 +132,7 @@ class CustomerOrderFlowTest extends TestCase
         ])->assertCreated();
 
         $placed = $this->postJson('/api/customer/orders', [
-            'payment_id' => 2,
+            'payment_id' => 3,
             'receiver_name' => 'Nguyen Van A',
             'phone_number' => '0901234567',
             'city' => 'Ho Chi Minh City',

@@ -64,13 +64,16 @@ class CatalogController extends Controller
 
     public function combos(Request $request): JsonResponse
     {
-        $payload = $this->catalogService->getCatalog();
+        $filters = [
+            'search' => $request->query('search'),
+            'page' => $request->query('page'),
+            'per_page' => $request->query('per_page'),
+        ];
 
-        return $this->respondWithEtag(
-            $request,
-            ['data' => $payload['data']['combos']],
-            '"'.md5('combos:'.$payload['etag']).'"'
-        );
+        $result = $this->catalogService->getCombosPaginated($filters);
+        $etag = '"'.md5('combos:'.$this->catalogService->getCatalog()['etag'].':'.json_encode($filters)).'"';
+
+        return $this->respondWithEtag($request, $result, $etag);
     }
 
     public function showCombo(Request $request, int $comboId): JsonResponse

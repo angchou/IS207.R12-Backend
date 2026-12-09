@@ -36,9 +36,9 @@ class EmployeeService
     }
 
     /**
-     * List staff accounts (Admin & Shipper only) with KPI totals and role filters.
+     * List staff accounts (Admin & Shipper only) with KPI totals, filters, and optional pagination.
      *
-     * @param  array{role_id?: int|null, search?: string|null}  $filters
+     * @param  array{role_id?: int|null, search?: string|null, page?: int|null, per_page?: int|null}  $filters
      * @return array<string, mixed>
      */
     public function listEmployees(array $filters = []): array
@@ -75,10 +75,31 @@ class EmployeeService
             });
         }
 
-        $rows = $query
-            ->orderByDesc('a.account_id')
-            ->get();
+        $query->orderByDesc('a.account_id');
 
+        $perPage = isset($filters['per_page']) ? max(1, min(100, (int) $filters['per_page'])) : null;
+        if ($perPage !== null) {
+            $page = max(1, (int) ($filters['page'] ?? 1));
+            $filteredTotal = (clone $query)->count();
+            $rows = $query->forPage($page, $perPage)->get();
+            $data = $rows->map(fn (object $row): array => $this->formatEmployeeRow($row))->all();
+
+            return [
+                'data' => $data,
+                'meta' => [
+                    'total' => (int) ($statsRow->total ?? 0),
+                    'admins' => (int) ($statsRow->admins ?? 0),
+                    'shippers' => (int) ($statsRow->shippers ?? 0),
+                    'filtered_total' => $filteredTotal,
+                    'current_page' => $page,
+                    'per_page' => $perPage,
+                    'last_page' => max(1, (int) ceil($filteredTotal / $perPage)),
+                ],
+                'roles' => $roles,
+            ];
+        }
+
+        $rows = $query->get();
         $data = $rows->map(fn (object $row): array => $this->formatEmployeeRow($row))->all();
 
         return [

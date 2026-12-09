@@ -24,6 +24,7 @@ class ProfileController extends Controller
         return response()->json([
             'data' => [
                 'account_id' => $account->account_id,
+                'role_id' => (int) $account->role_id,
                 'username' => $account->username,
                 'email' => $account->email,
                 'role_name' => $account->role?->role_name ?? 'Customer',
@@ -54,6 +55,10 @@ class ProfileController extends Controller
             $account->username = trim($validated['username']);
         }
 
+        if (isset($validated['email'])) {
+            $account->email = strtolower(trim($validated['email']));
+        }
+
         $account->save();
         $account->load('role:role_id,role_name');
 
@@ -61,6 +66,7 @@ class ProfileController extends Controller
             'message' => 'Profile updated successfully.',
             'data' => [
                 'account_id' => $account->account_id,
+                'role_id' => (int) $account->role_id,
                 'username' => $account->username,
                 'email' => $account->email,
                 'role_name' => $account->role?->role_name ?? 'Customer',

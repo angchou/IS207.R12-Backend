@@ -45,7 +45,19 @@ class CatalogService
      */
     public function getPaymentMethods(): array
     {
-        return $this->getCatalog()['data']['payment_methods'];
+        $version = $this->getVersion();
+
+        return Cache::remember("customer:payment_methods:v{$version}", self::TTL_SECONDS, static function (): array {
+            return DB::table('payment_methods')
+                ->select('payment_id', 'payment_name')
+                ->orderBy('payment_id')
+                ->get()
+                ->map(static fn (object $row): array => [
+                    'payment_id' => (int) $row->payment_id,
+                    'payment_name' => (string) $row->payment_name,
+                ])
+                ->all();
+        });
     }
 
     /**
@@ -143,6 +155,51 @@ class CatalogService
         }
 
         return null;
+    }
+
+    /**
+     * @param  array{search?: string|null, page?: int|null, per_page?: int|null}  $filters
+     * @return array<string, mixed>
+     */
+    public function getCombosPaginated(array $filters = []): array
+    {
+        $combos = $this->getCatalog()['data']['combos'];
+
+        $search = isset($filters['search']) ? trim(mb_strtolower((string) $filters['search'])) : '';
+        if ($search !== '') {
+            $combos = array_values(array_filter(
+                $combos,
+                static fn (array $combo): bool => str_contains(mb_strtolower((string) $combo['combo_name']), $search)
+                    || str_contains(mb_strtolower((string) ($combo['description'] ?? '')), $search)
+                    || str_contains(mb_strtolower((string) ($combo['badge'] ?? '')), $search)
+            ));
+        }
+
+        $total = count($combos);
+        $perPage = isset($filters['per_page']) ? max(1, min(100, (int) $filters['per_page'])) : null;
+
+        if ($perPage !== null) {
+            $page = max(1, (int) ($filters['page'] ?? 1));
+            $offset = ($page - 1) * $perPage;
+            $sliced = array_slice($combos, $offset, $perPage);
+
+            return [
+                'data' => $sliced,
+                'meta' => [
+                    'current_page' => $page,
+                    'per_page' => $perPage,
+                    'total' => $total,
+                    'last_page' => max(1, (int) ceil($total / $perPage)),
+                ],
+            ];
+        }
+
+        return [
+            'data' => $combos,
+            'meta' => [
+                'total' => $total,
+            ],
+        ];
     }
 
     /**
@@ -378,6 +435,9 @@ class CatalogService
                     'combo_details.status as detail_status',
                     'products.product_id',
                     'products.product_name',
+                    'products.image as product_image',
+                    'products.description as product_description',
+                    'products.tag as product_tag',
                     'products.status as product_status',
                     'sizes.size_id',
                     'sizes.size_name',
@@ -394,6 +454,9 @@ class CatalogService
                     'product_size_id' => (int) $row->product_size_id,
                     'product_id' => (int) $row->product_id,
                     'product_name' => (string) $row->product_name,
+                    'image' => $row->product_image !== null ? (string) $row->product_image : null,
+                    'description' => $row->product_description !== null ? (string) $row->product_description : null,
+                    'tag' => $row->product_tag !== null ? (string) $row->product_tag : null,
                     'size_id' => (int) $row->size_id,
                     'size_name' => (string) $row->size_name,
                     'price' => round((float) $row->price, 2),

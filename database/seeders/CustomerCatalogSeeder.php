@@ -94,8 +94,8 @@ class CustomerCatalogSeeder extends Seeder
                 'image' => 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=800&q=80',
                 'status' => 'AVAILABLE',
                 'tag' => 'spicy',
-                'review_count' => 184,
-                'total_rating' => 902,
+                'review_count' => 0,
+                'total_rating' => 0,
             ],
             [
                 'product_id' => 2,
@@ -105,8 +105,8 @@ class CustomerCatalogSeeder extends Seeder
                 'image' => 'https://images.unsplash.com/photo-1586190848861-99aa4a171e90?auto=format&fit=crop&w=800&q=80',
                 'status' => 'AVAILABLE',
                 'tag' => 'hot',
-                'review_count' => 142,
-                'total_rating' => 682,
+                'review_count' => 0,
+                'total_rating' => 0,
             ],
             [
                 'product_id' => 3,
@@ -116,8 +116,8 @@ class CustomerCatalogSeeder extends Seeder
                 'image' => 'https://images.unsplash.com/photo-1626645738196-c2a7c87a8f58?auto=format&fit=crop&w=800&q=80',
                 'status' => 'AVAILABLE',
                 'tag' => 'spicy',
-                'review_count' => 310,
-                'total_rating' => 1550,
+                'review_count' => 0,
+                'total_rating' => 0,
             ],
             [
                 'product_id' => 4,
@@ -127,8 +127,8 @@ class CustomerCatalogSeeder extends Seeder
                 'image' => 'https://images.unsplash.com/photo-1604382354936-07c5d9983bd3?auto=format&fit=crop&w=800&q=80',
                 'status' => 'AVAILABLE',
                 'tag' => 'hot',
-                'review_count' => 220,
-                'total_rating' => 1078,
+                'review_count' => 0,
+                'total_rating' => 0,
             ],
             [
                 'product_id' => 5,
@@ -138,8 +138,8 @@ class CustomerCatalogSeeder extends Seeder
                 'image' => 'https://images.unsplash.com/photo-1573080496219-bb080dd4f877?auto=format&fit=crop&w=800&q=80',
                 'status' => 'AVAILABLE',
                 'tag' => 'veggie',
-                'review_count' => 98,
-                'total_rating' => 461,
+                'review_count' => 0,
+                'total_rating' => 0,
             ],
             [
                 'product_id' => 6,
@@ -149,8 +149,8 @@ class CustomerCatalogSeeder extends Seeder
                 'image' => 'https://images.unsplash.com/photo-1572490122747-3968b75cc699?auto=format&fit=crop&w=800&q=80',
                 'status' => 'AVAILABLE',
                 'tag' => 'veggie',
-                'review_count' => 115,
-                'total_rating' => 552,
+                'review_count' => 0,
+                'total_rating' => 0,
             ],
             [
                 'product_id' => 7,
@@ -160,8 +160,8 @@ class CustomerCatalogSeeder extends Seeder
                 'image' => 'https://images.unsplash.com/photo-1567620832903-9fc6debc209f?auto=format&fit=crop&w=800&q=80',
                 'status' => 'AVAILABLE',
                 'tag' => 'hot',
-                'review_count' => 176,
-                'total_rating' => 862,
+                'review_count' => 0,
+                'total_rating' => 0,
             ],
             [
                 'product_id' => 8,
@@ -171,8 +171,8 @@ class CustomerCatalogSeeder extends Seeder
                 'image' => 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=800&q=80',
                 'status' => 'AVAILABLE',
                 'tag' => 'hot',
-                'review_count' => 134,
-                'total_rating' => 643,
+                'review_count' => 0,
+                'total_rating' => 0,
             ],
         ]);
 
@@ -230,8 +230,8 @@ class CustomerCatalogSeeder extends Seeder
                 'badge' => 'BEST SELLER',
                 'tag' => 'hot',
                 'status' => 'AVAILABLE',
-                'review_count' => 245,
-                'total_rating' => 1200,
+                'review_count' => 0,
+                'total_rating' => 0,
             ],
             [
                 'combo_id' => 2,
@@ -243,8 +243,8 @@ class CustomerCatalogSeeder extends Seeder
                 'badge' => 'SAVER COMBO',
                 'tag' => 'hot',
                 'status' => 'AVAILABLE',
-                'review_count' => 189,
-                'total_rating' => 910,
+                'review_count' => 0,
+                'total_rating' => 0,
             ],
             [
                 'combo_id' => 3,
@@ -256,8 +256,8 @@ class CustomerCatalogSeeder extends Seeder
                 'badge' => 'FAMILY SIZE',
                 'tag' => 'veggie',
                 'status' => 'AVAILABLE',
-                'review_count' => 162,
-                'total_rating' => 785,
+                'review_count' => 0,
+                'total_rating' => 0,
             ],
             [
                 'combo_id' => 4,
@@ -269,8 +269,8 @@ class CustomerCatalogSeeder extends Seeder
                 'badge' => 'NIGHT DEAL',
                 'tag' => 'spicy',
                 'status' => 'AVAILABLE',
-                'review_count' => 118,
-                'total_rating' => 578,
+                'review_count' => 0,
+                'total_rating' => 0,
             ],
         ]);
 

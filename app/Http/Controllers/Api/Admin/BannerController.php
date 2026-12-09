@@ -80,7 +80,10 @@ class BannerController extends Controller
     public function uploadImage(UploadBannerImageRequest $request): JsonResponse
     {
         $path = $request->file('image')->store('banners', 'public');
-        $url = Storage::disk('public')->url($path);
+        $host = rtrim($request->getSchemeAndHttpHost(), '/');
+        $url = $host !== ''
+            ? $host.'/storage/'.ltrim($path, '/')
+            : Storage::disk('public')->url($path);
 
         return response()->json([
             'message' => 'Banner image uploaded successfully.',

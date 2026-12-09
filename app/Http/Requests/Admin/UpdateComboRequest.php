@@ -35,6 +35,7 @@ class UpdateComboRequest extends FormRequest
             'status' => ['sometimes', 'string', Rule::in(['AVAILABLE', 'UNAVAILABLE'])],
             'items' => ['sometimes', 'array', 'min:1'],
             'items.*.product_size_id' => ['required_with:items', 'integer', 'distinct', 'exists:product_sizes,product_size_id'],
+            'items.*.quantity' => ['sometimes', 'integer', 'min:1', 'max:20'],
             'items.*.status' => ['sometimes', 'string', Rule::in(['AVAILABLE', 'UNAVAILABLE'])],
         ];
     }

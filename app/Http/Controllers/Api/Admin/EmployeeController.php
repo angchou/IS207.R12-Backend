@@ -19,6 +19,8 @@ class EmployeeController extends Controller
         $result = $this->employeeService->listEmployees([
             'role_id' => $request->query('role_id'),
             'search' => $request->query('search'),
+            'page' => $request->query('page'),
+            'per_page' => $request->query('per_page'),
         ]);
 
         return response()->json($result);

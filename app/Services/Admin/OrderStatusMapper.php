@@ -38,6 +38,7 @@ class OrderStatusMapper
         $aliases = [
             'DELIVERING' => ['IN TRANSIT', 'DELIVERING'],
             'IN_TRANSIT' => ['IN TRANSIT', 'DELIVERING'],
+            'PREPARING' => ['PREPARING', 'ACCEPTED'],
             'ACCEPTED' => ['PREPARING', 'ACCEPTED'],
             'CANCELLED' => ['CANCELED', 'CANCELLED'],
             'CANCELED' => ['CANCELED', 'CANCELLED'],
@@ -52,10 +53,32 @@ class OrderStatusMapper
         return null;
     }
 
+    public static function toShipperStatus(string $rawStatus): string
+    {
+        return match (strtoupper(trim($rawStatus))) {
+            'PENDING' => 'PENDING',
+            'PREPARING', 'ACCEPTED' => 'ACCEPTED',
+            'IN TRANSIT', 'IN_TRANSIT', 'DELIVERING' => 'DELIVERING',
+            'COMPLETED' => 'COMPLETED',
+            'CANCELED', 'CANCELLED' => 'CANCELLED',
+            default => strtoupper(trim($rawStatus)),
+        };
+    }
+
     public static function isCanceled(string $rawStatus): bool
     {
         $normalized = strtoupper(trim($rawStatus));
 
         return $normalized === 'CANCELED' || $normalized === 'CANCELLED';
+    }
+
+    public static function isCompleted(string $rawStatus): bool
+    {
+        return strtoupper(trim($rawStatus)) === 'COMPLETED';
+    }
+
+    public static function isFinalized(string $rawStatus): bool
+    {
+        return self::isCompleted($rawStatus) || self::isCanceled($rawStatus);
     }
 }

@@ -140,11 +140,14 @@ class ComboManagementService
 
             $detailRows = [];
             foreach ($payload['items'] as $item) {
-                $detailRows[] = [
-                    'combo_id' => (int) $combo->combo_id,
-                    'product_size_id' => (int) $item['product_size_id'],
-                    'status' => strtoupper((string) ($item['status'] ?? 'AVAILABLE')),
-                ];
+                $qty = max(1, min(20, (int) ($item['quantity'] ?? 1)));
+                for ($i = 0; $i < $qty; $i++) {
+                    $detailRows[] = [
+                        'combo_id' => (int) $combo->combo_id,
+                        'product_size_id' => (int) $item['product_size_id'],
+                        'status' => strtoupper((string) ($item['status'] ?? 'AVAILABLE')),
+                    ];
+                }
             }
 
             if ($detailRows !== []) {
@@ -188,11 +191,14 @@ class ComboManagementService
 
                 $detailRows = [];
                 foreach ($payload['items'] as $item) {
-                    $detailRows[] = [
-                        'combo_id' => $comboId,
-                        'product_size_id' => (int) $item['product_size_id'],
-                        'status' => strtoupper((string) ($item['status'] ?? 'AVAILABLE')),
-                    ];
+                    $qty = max(1, min(20, (int) ($item['quantity'] ?? 1)));
+                    for ($i = 0; $i < $qty; $i++) {
+                        $detailRows[] = [
+                            'combo_id' => $comboId,
+                            'product_size_id' => (int) $item['product_size_id'],
+                            'status' => strtoupper((string) ($item['status'] ?? 'AVAILABLE')),
+                        ];
+                    }
                 }
 
                 if ($detailRows !== []) {

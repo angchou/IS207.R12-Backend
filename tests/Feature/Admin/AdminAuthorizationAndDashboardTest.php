@@ -57,9 +57,9 @@ class AdminAuthorizationAndDashboardTest extends TestCase
     {
         Sanctum::actingAs($this->admin);
 
-        // Today: 1 completed order ($50.00, rating 5, COD), 1 preparing order ($30.00, unrated, Banking), 1 canceled order ($99.00, excluded from revenue)
+        // Today: 1 completed order ($50.00, rating 5, COD), 1 preparing order ($30.00, unrated, MoMo), 1 canceled order ($99.00, excluded from revenue)
         $completedId = $this->createOrderWithStatus(1, 50.00, 5, 4, now()->setTime(10, 15));
-        $preparingId = $this->createOrderWithStatus(2, 30.00, 0, 2, now()->setTime(14, 30));
+        $preparingId = $this->createOrderWithStatus(3, 30.00, 0, 2, now()->setTime(14, 30));
         $this->createOrderWithStatus(1, 99.00, 0, 5, now()->setTime(16, 00));
 
         // Yesterday: 1 completed order ($40.00) => today revenue ($80.00) vs yesterday ($40.00) = +100.0%

@@ -46,6 +46,7 @@ class OrderController extends Controller
             'message' => 'Order placed successfully.',
             'data' => $result['order'],
             'user_point' => $result['user_point'],
+            'payment_session' => $result['payment_session'],
         ], 201);
     }
 

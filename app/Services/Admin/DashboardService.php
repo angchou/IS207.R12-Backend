@@ -382,7 +382,7 @@ class DashboardService
 
         if ($topCombo !== null) {
             $reviewCount = (int) $topCombo->review_count;
-            $rating = $reviewCount > 0 ? round(((int) $topCombo->total_rating) / $reviewCount, 1) : 5.0;
+            $rating = $reviewCount > 0 ? round(((int) $topCombo->total_rating) / $reviewCount, 1) : 0.0;
 
             $items[] = [
                 'id' => 'c-'.$topCombo->combo_id,
@@ -400,7 +400,7 @@ class DashboardService
 
         foreach ($topProducts as $product) {
             $reviewCount = (int) $product->review_count;
-            $rating = $reviewCount > 0 ? round(((int) $product->total_rating) / $reviewCount, 1) : 5.0;
+            $rating = $reviewCount > 0 ? round(((int) $product->total_rating) / $reviewCount, 1) : 0.0;
 
             $items[] = [
                 'id' => 'p-'.$product->product_id,

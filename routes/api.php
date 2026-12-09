@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\Admin\BannerController;
 use App\Http\Controllers\Api\Admin\ComboController;
 use App\Http\Controllers\Api\Admin\DashboardController;
 use App\Http\Controllers\Api\Admin\EmployeeController;
+use App\Http\Controllers\Api\Admin\MediaController;
 use App\Http\Controllers\Api\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Api\Admin\ProductCategoryController;
 use App\Http\Controllers\Api\Admin\ProductController;
@@ -14,14 +15,22 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\Customer\CartController;
 use App\Http\Controllers\Api\Customer\CatalogController;
 use App\Http\Controllers\Api\Customer\OrderController;
+use App\Http\Controllers\Api\Customer\PaymentController;
 use App\Http\Controllers\Api\Customer\ProfileController;
 use App\Http\Controllers\Api\Customer\ShippingInfoController;
+use App\Http\Controllers\Api\Delivery\OrderController as DeliveryOrderController;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login'])->name('api.login');
 Route::post('/register', [AuthController::class, 'register'])->name('api.register');
+Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])
+    ->middleware('throttle:10,1')
+    ->name('api.password.forgot');
+Route::post('/reset-password', [AuthController::class, 'resetPassword'])
+    ->middleware('throttle:10,1')
+    ->name('api.password.reset');
 
 Route::middleware('auth:sanctum')->group(function (): void {
     Route::post('/logout', [AuthController::class, 'logout'])->name('api.logout');
@@ -30,6 +39,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
 
         return response()->json([
             'account_id' => $account->account_id,
+            'role_id' => (int) $account->role_id,
             'email' => $account->email,
             'username' => $account->username,
             'role_name' => $account->role?->role_name,
@@ -90,7 +100,18 @@ Route::prefix('customer')->name('api.customer.')->group(function (): void {
         Route::post('/orders/{orderId}/rating', [OrderController::class, 'rate'])
             ->whereNumber('orderId')
             ->name('orders.rate');
+        Route::get('/orders/{orderId}/payment-status', [PaymentController::class, 'status'])
+            ->whereNumber('orderId')
+            ->name('orders.payment-status');
+        Route::post('/orders/{orderId}/demo-pay', [PaymentController::class, 'demoPay'])
+            ->whereNumber('orderId')
+            ->name('orders.demo-pay');
     });
+});
+
+// Public MoMo Payment Gateway IPN (Verified via HMAC-SHA256)
+Route::prefix('payments')->name('api.payments.')->group(function (): void {
+    Route::post('/momo/ipn', [PaymentController::class, 'momoIpn'])->name('momo.ipn');
 });
 
 // Authenticated Admin APIs
@@ -125,6 +146,9 @@ Route::prefix('admin')
         Route::delete('/employees/{accountId}', [EmployeeController::class, 'destroy'])
             ->whereNumber('accountId')
             ->name('employees.destroy');
+
+        // General Catalog & Banner Image Upload
+        Route::post('/uploads/image', [MediaController::class, 'uploadImage'])->name('uploads.image');
 
         // Homepage Banner Studio Settings
         Route::get('/banners', [BannerController::class, 'index'])->name('banners.index');
@@ -209,4 +233,22 @@ Route::prefix('admin')
         Route::delete('/combos/{comboId}', [ComboController::class, 'destroy'])
             ->whereNumber('comboId')
             ->name('combos.destroy');
+    });
+
+// Authenticated Delivery Staff (Shipper) APIs
+Route::prefix('delivery')
+    ->name('api.delivery.')
+    ->middleware(['auth:sanctum', 'shipper'])
+    ->group(function (): void {
+        Route::get('/orders/pending', [DeliveryOrderController::class, 'pending'])->name('orders.pending');
+        Route::get('/orders/my-orders', [DeliveryOrderController::class, 'myOrders'])->name('orders.my-orders');
+        Route::get('/orders/{orderId}', [DeliveryOrderController::class, 'show'])
+            ->whereNumber('orderId')
+            ->name('orders.show');
+        Route::post('/orders/{orderId}/accept', [DeliveryOrderController::class, 'accept'])
+            ->whereNumber('orderId')
+            ->name('orders.accept');
+        Route::patch('/orders/{orderId}/status', [DeliveryOrderController::class, 'updateStatus'])
+            ->whereNumber('orderId')
+            ->name('orders.status');
     });

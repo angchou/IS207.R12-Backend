@@ -115,9 +115,16 @@ class CustomerAuthAndProfileTest extends TestCase
 
         $this->putJson('/api/customer/profile', [
             'username' => 'updated_customer',
+            'email' => 'customer.updated@example.com',
         ])
             ->assertOk()
-            ->assertJsonPath('data.username', 'updated_customer');
+            ->assertJsonPath('data.username', 'updated_customer')
+            ->assertJsonPath('data.email', 'customer.updated@example.com');
+
+        // Reject updating to another user's email
+        $this->putJson('/api/customer/profile', [
+            'email' => 'other@example.com',
+        ])->assertStatus(422)->assertJsonValidationErrors(['email']);
 
         $createRes = $this->postJson('/api/customer/shipping-infos', [
             'receiver_name' => 'Le Thi B',

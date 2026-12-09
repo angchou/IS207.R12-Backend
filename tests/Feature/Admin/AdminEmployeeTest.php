@@ -136,4 +136,35 @@ class AdminEmployeeTest extends TestCase
             ->assertStatus(422)
             ->assertJsonValidationErrors(['account_id']);
     }
+
+    public function test_admin_employees_supports_server_side_pagination(): void
+    {
+        Sanctum::actingAs($this->admin);
+
+        for ($i = 1; $i <= 5; $i++) {
+            $this->postJson('/api/admin/employees', [
+                'username' => "shipper_page_{$i}",
+                'email' => "shipper.page{$i}@foodstore.com",
+                'role_id' => 3,
+                'password' => 'secret123',
+            ])->assertCreated();
+        }
+
+        // Total staff = 6 (1 admin + 5 shippers), per_page = 2 => 3 pages
+        $this->getJson('/api/admin/employees?per_page=2&page=1')
+            ->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('meta.total', 6)
+            ->assertJsonPath('meta.filtered_total', 6)
+            ->assertJsonPath('meta.current_page', 1)
+            ->assertJsonPath('meta.per_page', 2)
+            ->assertJsonPath('meta.last_page', 3);
+
+        $this->getJson('/api/admin/employees?role_id=3&per_page=2&page=3')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('meta.filtered_total', 5)
+            ->assertJsonPath('meta.current_page', 3)
+            ->assertJsonPath('meta.last_page', 3);
+    }
 }

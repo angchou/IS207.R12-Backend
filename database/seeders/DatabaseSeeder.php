@@ -23,10 +23,9 @@ class DatabaseSeeder extends Seeder
             ['role_id' => 3, 'role_name' => 'Shipper'],
         ]);
 
-        // 2. Khởi tạo danh sách Phương thức thanh toán
+        // 2. Khởi tạo danh sách Phương thức thanh toán (COD & MoMo Wallet)
         DB::table('payment_methods')->insertOrIgnore([
             ['payment_id' => 1, 'payment_name' => 'COD'],
-            ['payment_id' => 2, 'payment_name' => 'Banking'],
             ['payment_id' => 3, 'payment_name' => 'MoMo Wallet'],
         ]);
 
@@ -40,11 +39,21 @@ class DatabaseSeeder extends Seeder
         ]);
 
         // 4. Tạo sẵn 1 Tài khoản Admin mẫu để test Đăng nhập
+        if (! DB::table('accounts')->where('email', 'admin@mail.com')->exists()) {
+            DB::table('accounts')->insertOrIgnore([
+                'role_id' => 2, // Admin
+                'username' => 'admin',
+                'email' => 'admin@mail.com',
+                'password' => Hash::make('123456'),
+                'point' => 0,
+            ]);
+        }
+
+        // 5. Tạo sẵn 1 Tài khoản Shipper mẫu để test Delivery
         DB::table('accounts')->insertOrIgnore([
-            'account_id' => 1,
-            'role_id' => 2, // Admin
-            'username' => 'admin',
-            'email' => 'admin@mail.com',
+            'role_id' => 3, // Shipper
+            'username' => 'shipper_demo',
+            'email' => 'shipper@mail.com',
             'password' => Hash::make('123456'),
             'point' => 0,
         ]);

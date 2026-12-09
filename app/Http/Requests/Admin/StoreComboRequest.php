@@ -28,6 +28,7 @@ class StoreComboRequest extends FormRequest
             'status' => ['sometimes', 'string', Rule::in(['AVAILABLE', 'UNAVAILABLE'])],
             'items' => ['required', 'array', 'min:1'],
             'items.*.product_size_id' => ['required', 'integer', 'distinct', 'exists:product_sizes,product_size_id'],
+            'items.*.quantity' => ['sometimes', 'integer', 'min:1', 'max:20'],
             'items.*.status' => ['sometimes', 'string', Rule::in(['AVAILABLE', 'UNAVAILABLE'])],
         ];
     }
