@@ -4,11 +4,13 @@ namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\UploadBannerImageRequest;
+use App\Services\Storage\MediaStorageService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Storage;
 
 class MediaController extends Controller
 {
+    public function __construct(private readonly MediaStorageService $mediaStorageService) {}
+
     public function uploadImage(UploadBannerImageRequest $request): JsonResponse
     {
         $folder = match ($request->input('folder')) {
@@ -19,18 +21,15 @@ class MediaController extends Controller
             default => 'catalog',
         };
 
-        $path = $request->file('image')->store($folder, 'public');
-        $host = rtrim($request->getSchemeAndHttpHost(), '/');
-        $url = $host !== ''
-            ? $host.'/storage/'.ltrim($path, '/')
-            : Storage::disk('public')->url($path);
+        $stored = $this->mediaStorageService->storeUploadedImage(
+            $request->file('image'),
+            $folder,
+            $request
+        );
 
         return response()->json([
             'message' => 'Image uploaded successfully.',
-            'data' => [
-                'path' => $path,
-                'url' => $url,
-            ],
+            'data' => $stored,
         ], 201);
     }
 }

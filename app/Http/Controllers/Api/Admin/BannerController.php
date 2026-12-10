@@ -7,12 +7,15 @@ use App\Http\Requests\Admin\StoreBannerRequest;
 use App\Http\Requests\Admin\UpdateBannerRequest;
 use App\Http\Requests\Admin\UploadBannerImageRequest;
 use App\Services\Admin\BannerService;
+use App\Services\Storage\MediaStorageService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Storage;
 
 class BannerController extends Controller
 {
-    public function __construct(private readonly BannerService $bannerService) {}
+    public function __construct(
+        private readonly BannerService $bannerService,
+        private readonly MediaStorageService $mediaStorageService,
+    ) {}
 
     public function index(): JsonResponse
     {
@@ -79,18 +82,15 @@ class BannerController extends Controller
 
     public function uploadImage(UploadBannerImageRequest $request): JsonResponse
     {
-        $path = $request->file('image')->store('banners', 'public');
-        $host = rtrim($request->getSchemeAndHttpHost(), '/');
-        $url = $host !== ''
-            ? $host.'/storage/'.ltrim($path, '/')
-            : Storage::disk('public')->url($path);
+        $stored = $this->mediaStorageService->storeUploadedImage(
+            $request->file('image'),
+            'banners',
+            $request
+        );
 
         return response()->json([
             'message' => 'Banner image uploaded successfully.',
-            'data' => [
-                'path' => $path,
-                'url' => $url,
-            ],
+            'data' => $stored,
         ], 201);
     }
 }

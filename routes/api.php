@@ -21,7 +21,24 @@ use App\Http\Controllers\Api\Customer\ShippingInfoController;
 use App\Http\Controllers\Api\Delivery\OrderController as DeliveryOrderController;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+
+Route::get('/health', function (): JsonResponse {
+    try {
+        DB::connection()->getPdo();
+
+        return response()->json([
+            'status' => 'ok',
+            'database' => DB::getDriverName(),
+        ]);
+    } catch (Throwable $e) {
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Database connection failed.',
+        ], 503);
+    }
+})->name('api.health');
 
 Route::post('/login', [AuthController::class, 'login'])->name('api.login');
 Route::post('/register', [AuthController::class, 'register'])->name('api.register');

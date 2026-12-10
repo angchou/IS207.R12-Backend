@@ -62,5 +62,43 @@ class DatabaseSeeder extends Seeder
             CustomerCatalogSeeder::class,
             BannerSeeder::class,
         ]);
+
+        $this->syncPostgresSequences();
+    }
+
+    /**
+     * Synchronize PostgreSQL SERIAL/BIGSERIAL sequences after explicit-ID inserts.
+     */
+    private function syncPostgresSequences(): void
+    {
+        if (DB::getDriverName() !== 'pgsql') {
+            return;
+        }
+
+        $tables = [
+            'roles' => 'role_id',
+            'sizes' => 'size_id',
+            'statuses' => 'status_id',
+            'product_categories' => 'category_id',
+            'addon_categories' => 'category_id',
+            'payment_methods' => 'payment_id',
+            'combos' => 'combo_id',
+            'accounts' => 'account_id',
+            'shipping_infos' => 'info_id',
+            'products' => 'product_id',
+            'product_sizes' => 'product_size_id',
+            'add_ons' => 'addon_id',
+            'combo_details' => 'combo_detail_id',
+            'banners' => 'banner_id',
+            'orders' => 'order_id',
+            'order_details' => 'order_detail_id',
+            'order_statuses' => 'order_status_id',
+        ];
+
+        foreach ($tables as $table => $pk) {
+            DB::statement(
+                "SELECT setval(pg_get_serial_sequence('{$table}', '{$pk}'), COALESCE((SELECT MAX({$pk}) FROM {$table}), 1), true)"
+            );
+        }
     }
 }
