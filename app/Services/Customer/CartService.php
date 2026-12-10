@@ -441,7 +441,7 @@ class CartService
             'product_size_id' => $productSizeId,
             'combo_id' => null,
             'quantity' => $quantity,
-        ]);
+        ], 'cart_detail_id');
 
         if ($addonIds !== []) {
             $rows = array_map(static fn (int $addonId): array => [

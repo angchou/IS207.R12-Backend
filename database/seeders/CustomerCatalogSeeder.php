@@ -295,7 +295,7 @@ class CustomerCatalogSeeder extends Seeder
                 'email' => 'customer@mail.com',
                 'password' => Hash::make('123456'),
                 'point' => 300,
-            ]);
+            ], 'account_id');
 
             DB::table('shipping_infos')->insert([
                 'account_id' => $customerId,

@@ -243,7 +243,7 @@ class OrderService
                 'cancel_reason' => null,
                 'rating' => 0,
                 'created_at' => $now,
-            ]);
+            ], 'order_id');
 
             if ($isOnlinePayment) {
                 DB::table('orders')
@@ -262,7 +262,7 @@ class OrderService
                     'quantity' => $item['quantity'],
                     'unit_price' => $item['unit_price'],
                     'total' => $item['item_total'],
-                ]);
+                ], 'order_detail_id');
 
                 foreach ($item['addons'] as $addon) {
                     $addonOrderRows[] = [
