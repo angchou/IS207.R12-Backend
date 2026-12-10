@@ -41,4 +41,8 @@ return [
         'bucket' => env('SUPABASE_STORAGE_BUCKET', 'logicfood-media'),
     ],
 
+    'brevo' => [
+        'key' => env('BREVO_API_KEY', ''),
+    ],
+
 ];

@@ -61,6 +61,8 @@ services:
         sync: false
       - key: MAIL_FROM_NAME
         value: LogicFood
+      - key: BREVO_API_KEY
+        sync: false
       - key: PAYMENT_USD_TO_VND_RATE
         value: "25000"
       - key: PAYMENT_ZERO_AMOUNT_TEST

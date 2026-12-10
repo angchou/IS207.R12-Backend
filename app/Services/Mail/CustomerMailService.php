@@ -5,8 +5,11 @@ namespace App\Services\Mail;
 use App\Mail\OrderCancelledMail;
 use App\Mail\OrderConfirmedMail;
 use App\Mail\ResetPasswordLinkMail;
+use Illuminate\Mail\Mailable;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use RuntimeException;
 use Throwable;
 
 class CustomerMailService
@@ -65,6 +68,38 @@ class CustomerMailService
 
         $send = static function () use ($trimmedEmail, $mailable, $context): void {
             try {
+                $brevoKey = trim((string) config('services.brevo.key', ''));
+
+                if (! app()->runningUnitTests() && $brevoKey !== '' && $mailable instanceof Mailable) {
+                    $fromAddress = trim((string) config('mail.from.address', 'no-reply@logicfood.local'));
+                    $fromName = trim((string) config('mail.from.name', 'LogicFood'));
+                    $subject = (string) ($mailable->envelope()->subject ?? 'LogicFood Notification');
+                    $htmlContent = $mailable->render();
+
+                    $response = Http::withHeaders([
+                        'api-key' => $brevoKey,
+                        'Accept' => 'application/json',
+                    ])
+                        ->timeout(10)
+                        ->post('https://api.brevo.com/v3/smtp/email', [
+                            'sender' => [
+                                'name' => $fromName !== '' ? $fromName : 'LogicFood',
+                                'email' => $fromAddress,
+                            ],
+                            'to' => [
+                                ['email' => $trimmedEmail],
+                            ],
+                            'subject' => $subject,
+                            'htmlContent' => $htmlContent,
+                        ]);
+
+                    if ($response->failed()) {
+                        throw new RuntimeException('Brevo API error (' . $response->status() . '): ' . $response->body());
+                    }
+
+                    return;
+                }
+
                 Mail::to($trimmedEmail)->send($mailable);
             } catch (Throwable $e) {
                 Log::warning("Failed to send {$context} email.", [
